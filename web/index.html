@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0D1117" />
+<title>DevHub: verify your email</title>
+<style>
+  :root { color-scheme: dark; --bg:#0D1117; --panel:#161B22; --line:#30363D; --text:#E6EDF3; --muted:#8B949E; --accent:#58A6FF; --ok:#3FB950; --bad:#F85149; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;
+         background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { width:100%; max-width:420px; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:32px 24px; text-align:center; }
+  .logo { font-weight:600; font-size:18px; margin-bottom:20px; }
+  .icon { font-size:44px; line-height:1; margin-bottom:12px; }
+  h1 { font-size:22px; margin:0 0 8px; }
+  p { color:var(--muted); font-size:14px; line-height:1.5; margin:0 0 20px; }
+  a.btn { display:inline-block; background:var(--accent); color:#0D1117; font-weight:600; text-decoration:none; padding:12px 22px; border-radius:10px; }
+  small { display:block; margin-top:18px; color:var(--muted); font-size:12px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">&gt;_ DevHub</div>
+  <section id="ok" hidden>
+    <div class="icon" style="color:var(--ok)">&#10003;</div>
+    <h1>Email verified</h1>
+    <p>Your account is ready. Opening the DevHub app&hellip;</p>
+    <a id="open" class="btn" href="#">Open DevHub</a>
+    <small>If nothing happens, make sure the DevHub app is installed, then tap the button. You can also open the app and log in.</small>
+  </section>
+  <section id="bad" hidden>
+    <div class="icon" style="color:var(--bad)">!</div>
+    <h1>This link didn't work</h1>
+    <p id="why">The link is invalid or has expired. Open the DevHub app and log in. If your account isn't verified yet, sign up again to get a new email.</p>
+  </section>
+  <section id="none" hidden>
+    <h1>Nothing to verify here</h1>
+    <p>Open the link from the verification email we sent you.</p>
+  </section>
+</main>
+<script>
+  // Supabase redirects here with the session in the URL hash after the email link is clicked.
+  var p = new URLSearchParams(location.hash.replace(/^#/, "") || location.search);
+  var access = p.get("access_token"), refresh = p.get("refresh_token"), error = p.get("error_description") || p.get("error");
+  function show(id) { document.getElementById(id).hidden = false; }
+  if (access && refresh) {
+    var deep = "devhub://auth?access_token=" + encodeURIComponent(access) + "&refresh_token=" + encodeURIComponent(refresh);
+    document.getElementById("open").href = deep;
+    show("ok");
+    history.replaceState(null, "", location.pathname); // don't leave tokens in the address bar
+    setTimeout(function () { location.href = deep; }, 800);
+  } else if (error) {
+    document.getElementById("why").textContent = error.replace(/\+/g, " ") + ". Open the DevHub app and log in, or sign up again for a new email.";
+    show("bad");
+  } else {
+    show("none");
+  }
+</script>
+</body>
+</html>

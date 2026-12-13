@@ -1,0 +1,83 @@
+name: Build DevHub apps
+on:
+  workflow_dispatch:
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project zip if present
+        shell: bash
+        run: |
+          if [ -f devhub-app.zip ]; then python3 -m zipfile -e devhub-app.zip .; fi
+          echo "APP_DIR=$(dirname "$(find . -name capacitor.config.json -not -path '*/node_modules/*' | head -1)")" >> $GITHUB_ENV
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Build
+        working-directory: ${{ env.APP_DIR }}
+        env:
+          VITE_VERIFY_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          npx cap add android
+          python3 - <<'PY'
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p).read()
+          f = '<intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="devhub" /></intent-filter>'
+          open(p, "w").write(s.replace("</activity>", f + "</activity>", 1))
+          PY
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: devhub-android-apk
+          path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project zip if present
+        shell: bash
+        run: |
+          if [ -f devhub-app.zip ]; then python -m zipfile -e devhub-app.zip .; fi
+          echo "APP_DIR=$(dirname "$(find . -name capacitor.config.json -not -path '*/node_modules/*' | head -1)")" >> $GITHUB_ENV
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build
+        shell: bash
+        working-directory: ${{ env.APP_DIR }}
+        env:
+          VITE_VERIFY_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          npm install --no-audit --no-fund
+          npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: devhub-windows-exe
+          path: ${{ env.APP_DIR }}/release/*.exe
+  pages:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project zip if present
+        shell: bash
+        run: |
+          if [ -f devhub-app.zip ]; then python3 -m zipfile -e devhub-app.zip .; fi
+          echo "WEB_DIR=$(dirname "$(find . -path '*/web/index.html' -not -path '*/node_modules/*' | head -1)")" >> $GITHUB_ENV
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ env.WEB_DIR }}
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,28 @@
+{
+  "name": "devhub", "productName": "DevHub", "version": "0.2.0", "private": true, "type": "module",
+  "description": "All-in-one developer collaboration workspace", "author": "DevHub",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite", "build": "tsc --noEmit && vite build", "electron": "electron .",
+    "dist:win": "npm run build && electron-builder --win portable --publish never"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0", "@capacitor/app": "^6.0.2", "@capacitor/cli": "^6.2.0", "@capacitor/core": "^6.2.0",
+    "@supabase/supabase-js": "^2.46.1", "lucide-react": "^0.460.0",
+    "react": "^18.3.1", "react-dom": "^18.3.1", "react-router-dom": "^6.28.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12", "@types/react-dom": "^18.3.1", "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20", "electron": "^33.2.0", "electron-builder": "^25.1.8",
+    "postcss": "^8.4.49", "tailwindcss": "^3.4.16", "typescript": "^5.7.2", "vite": "^5.4.11"
+  },
+  "build": {
+    "appId": "app.devhub.workspace", "productName": "DevHub",
+    "directories": { "output": "release" },
+    "files": ["dist/**", "electron/**", "package.json"],
+    "win": { "target": "nsis" },
+    "nsis": { "oneClick": true, "perMachine": false },
+    "protocols": { "name": "DevHub", "schemes": ["devhub"] },
+    "artifactName": "DevHub-${version}.${ext}"
+  }
+}
